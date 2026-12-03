@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Example Opportunity Contacts</label>
+    <protected>false</protected>
+    <values><field>Alias__c</field><value xsi:type="xsd:string">Contacts</value></values>
+    <values><field>FieldList__c</field><value xsi:type="xsd:string">Contact.FirstName
+Contact.LastName
+Contact.Email
+Contact.Title
+IsPrimary</value></values>
+    <values><field>Filter__c</field><value xsi:type="xsd:string">OpportunityId = :recordId</value></values>
+    <values><field>NamePrefix__c</field><value xsi:nil="true"/></values>
+    <values><field>ObjectApiName__c</field><value xsi:type="xsd:string">OpportunityContactRole</value></values>
+    <values><field>OrderBy__c</field><value xsi:type="xsd:string">IsPrimary DESC, CreatedDate ASC</value></values>
+    <values><field>RowLimit__c</field><value xsi:type="xsd:double">50</value></values>
+    <values><field>SortOrder__c</field><value xsi:type="xsd:double">1</value></values>
+    <values><field>Template__c</field><value xsi:type="xsd:string">Example_Opportunity_Quote</value></values>
+</CustomMetadata>

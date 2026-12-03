@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>CombineSet__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>For a set rendered as PDF, save only one combined file instead of one file per template.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>For a set rendered as PDF, save only one combined file instead of one file per template.</inlineHelpText>
+    <label>Combine Set Into One PDF</label>
+    <type>Checkbox</type>
+</CustomField>

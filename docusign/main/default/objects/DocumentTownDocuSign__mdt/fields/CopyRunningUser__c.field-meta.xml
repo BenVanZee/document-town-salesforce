@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>CopyRunningUser__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Add the user who clicked Generate as a carbon copy recipient, unless they already sign.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>Add the user who clicked Generate as a carbon copy recipient, unless they already sign.</inlineHelpText>
+    <label>Copy The Person Who Generated</label>
+    <type>Checkbox</type>
+</CustomField>

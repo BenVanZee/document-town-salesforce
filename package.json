@@ -1,0 +1,13 @@
+{
+  "name": "document-town-salesforce",
+  "private": true,
+  "description": "Salesforce package for Document Town, a self-hosted document generator.",
+  "type": "module",
+  "scripts": {
+    "check:apex": "node scripts/check-apex-syntax.mjs ."
+  },
+  "devDependencies": {
+    "@apexdevtools/apex-parser": "4.4.1",
+    "antlr4ts": "0.5.0-alpha.4"
+  }
+}

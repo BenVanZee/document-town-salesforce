@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>OutputFormat__c</fullName>
+    <description>File type to create. PDF works for every template type.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>File type to create. PDF works for every template type.</inlineHelpText>
+    <label>Output Format</label>
+    <required>false</required>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>pdf</fullName><default>true</default><label>pdf</label></value>
+            <value><fullName>docx</fullName><default>false</default><label>docx</label></value>
+            <value><fullName>xlsx</fullName><default>false</default><label>xlsx</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>
