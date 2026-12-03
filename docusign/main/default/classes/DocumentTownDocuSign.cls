@@ -14,7 +14,6 @@ public with sharing class DocumentTownDocuSign implements DocumentTownAfterGener
     @TestVisible private static List<DocumentTownDocuSign__mdt> testSettings;
 
     private static final Pattern FIELD_PATH = Pattern.compile('^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*){0,4}$');
-    private static final Pattern ORDER_BY = Pattern.compile('^[A-Za-z0-9_.,\\s]+$');
 
     public String afterGenerate(Id recordId, DocumentTownTemplate__mdt template, List<ContentVersion> files) {
         DocumentTownDocuSign__mdt settings = settingsFor(template.DeveloperName);
@@ -89,12 +88,25 @@ public with sharing class DocumentTownDocuSign implements DocumentTownAfterGener
                 EmailSubject__c, EmailMessage__c, Template__r.DeveloperName
             FROM DocumentTownDocuSign__mdt
         ];
+        List<DocumentTownDocuSign__mdt> matches = new List<DocumentTownDocuSign__mdt>();
+        List<String> labels = new List<String>();
         for (DocumentTownDocuSign__mdt candidate : candidates) {
-            Boolean matches = testSettings != null
+            Boolean forTemplate = testSettings != null
                 || (candidate.Template__r != null && candidate.Template__r.DeveloperName == templateName);
-            if (matches && candidate.Active__c == true) return candidate;
+            if (forTemplate && candidate.Active__c == true) {
+                matches.add(candidate);
+                labels.add(candidate.MasterLabel);
+            }
         }
-        throw new DocuSignException('No active Document Town DocuSign Draft is set up for template ' + templateName + '.');
+        if (matches.isEmpty()) {
+            throw new DocuSignException('No active Document Town DocuSign Draft is set up for template ' + templateName + '.');
+        }
+        // Two active drafts would pick signers at random. Make the admin choose.
+        if (matches.size() > 1) {
+            throw new DocuSignException('More than one active Document Town DocuSign Draft is set up for template '
+                + templateName + ' (' + String.join(labels, ', ') + '). Deactivate all but one.');
+        }
+        return matches[0];
     }
 
     private static List<Map<String, String>> signers(DocumentTownDocuSign__mdt settings, Id recordId) {
@@ -114,7 +126,7 @@ public with sharing class DocumentTownDocuSign implements DocumentTownAfterGener
             throw new DocuSignException('Signer Filter must use :recordId.');
         }
         String orderBy = settings.SignerOrderBy__c == null ? '' : settings.SignerOrderBy__c.trim();
-        if (String.isNotBlank(orderBy) && (!ORDER_BY.matcher(orderBy).matches() || orderBy.toLowerCase().contains('limit'))) {
+        if (!DocumentTownPayload.isValidOrderBy(orderBy)) {
             throw new DocuSignException('Signer Order By is not valid.');
         }
         Integer maxSigners = settings.MaxSigners__c == null ? 4 : Math.max(1, Math.min(20, settings.MaxSigners__c.intValue()));

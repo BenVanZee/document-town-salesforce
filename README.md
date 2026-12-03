@@ -181,7 +181,7 @@ Setup, Custom Metadata Types, **Document Town Dataset**, Manage Records:
 | Fields | `Contact.FirstName`, `Contact.Email`, `IsPrimary` |
 | Filter | `OpportunityId = :recordId` |
 | Order By | `IsPrimary DESC, CreatedDate ASC` |
-| Row Limit | 200 by default, 2000 at most |
+| Row Limit | 200 by default, 2000 at most. If a record has more rows than this, generation stops with an error so a document never prints a cut-off list |
 | Field Name Prefix | Blank by default, so `Contact.Email` becomes `CONTACT_EMAIL` |
 
 The filter is a SOQL `WHERE` condition and must use `:recordId`. To reach records that hang off a parent, use a subquery, for example on the Contact object: `AccountId IN (SELECT AccountId FROM Opportunity WHERE Id = :recordId)`.
@@ -252,7 +252,7 @@ Be clear on these before you switch:
 - **No email step.** Files are saved to the record. Conga Mail Merge and email templates are not included.
 - **No Conga Sign.** DocuSign drafts are the optional signing path.
 - **Data sources are fields and datasets.** Conga Reports, Salesforce report data and Conga Query subqueries with aliases are not supported. Most Conga Queries convert to a dataset.
-- **Size and time limits.** Salesforce memory limits cap the returned files at about 3 MB per click, and a callout waits at most 120 seconds. Large sets with many images may need splitting.
+- **Size and time limits.** Salesforce memory limits cap a single template's file at about 3 MB per click and a whole set at about 1.2 MB, because a set is decoded in memory. The data sent from Salesforce is capped at about 1 MB. A callout waits at most 120 seconds. Large sets with many images may need splitting.
 - **PDF conversion uses LibreOffice.** Pagination and fonts can differ slightly from Word. Install the fonts your templates use in the renderer image and compare outputs.
 - **Output formats are PDF, DOCX and XLSX.** No PowerPoint output.
 - **Time zone.** Salesforce sends dates as plain dates in the user's time zone. Document Town formats full timestamps in its configured business time zone, `America/Chicago` by default.

@@ -16,8 +16,13 @@ public with sharing class DocumentTownPayload {
 
     public static final Set<String> RESERVED = new Set<String>{ 'MASTER', 'GENERATED_AT', 'TODAY', 'RECORD_ID' };
     private static final Pattern ORDER_BY = Pattern.compile('^[A-Za-z0-9_.,\\s]+$');
+    // Whole word only: Credit_Limit__c is a valid sort field, LIMIT 1 is not.
+    private static final Pattern LIMIT_KEYWORD = Pattern.compile('(?i)\\blimit\\b');
     private static final Integer DEFAULT_ROWS = 200;
     private static final Integer MAX_ROWS = 2000;
+    // The payload is serialized again for the callout and the response still has to fit,
+    // so the data itself gets about a sixth of the 6 MB synchronous heap.
+    @TestVisible private static Integer payloadHeapBudget;
 
     public static Map<String, Object> build(Id recordId, DocumentTownTemplate__mdt template) {
         if (recordId == null) throw new PayloadException('Open Document Town from a record.');
@@ -29,14 +34,17 @@ public with sharing class DocumentTownPayload {
         String prefix = String.isBlank(template.NamePrefix__c) ? objectName : template.NamePrefix__c;
         List<DocumentTownConfig.FieldSpec> fields = DocumentTownConfig.parseFields(template.FieldList__c, prefix);
 
+        // Always read the record in user mode, even when the template only uses datasets,
+        // so nothing goes to the renderer for a record the user cannot open.
+        List<DocumentTownConfig.FieldSpec> recordFields = fields.isEmpty()
+            ? new List<DocumentTownConfig.FieldSpec>{ new DocumentTownConfig.FieldSpec('Id', 'RECORD_ID') }
+            : fields;
+        List<SObject> records = query(objectName, recordFields, 'Id = :recordId', null, 1, recordId);
+        if (records.isEmpty()) throw new PayloadException('This record is not accessible.');
         Map<String, Object> master = new Map<String, Object>();
-        if (!fields.isEmpty()) {
-            List<SObject> records = query(objectName, fields, 'Id = :recordId', null, 1, recordId);
-            if (records.isEmpty()) throw new PayloadException('This record is not accessible.');
-            for (DocumentTownConfig.FieldSpec field : fields) {
-                checkReserved(field.name);
-                master.put(field.name, read(records[0], field.path));
-            }
+        for (DocumentTownConfig.FieldSpec field : fields) {
+            checkReserved(field.name);
+            master.put(field.name, read(records[0], field.path));
         }
 
         Map<String, Object> data = new Map<String, Object>(master);
@@ -51,6 +59,7 @@ public with sharing class DocumentTownPayload {
                 throw new PayloadException('The dataset name ' + alias + ' is already used by a field or another dataset.');
             }
             data.put(alias, rows(dataset, recordId));
+            checkPayloadSize();
         }
         Date today = Date.today();
         data.put('GENERATED_AT', String.valueOf(today));
@@ -71,14 +80,20 @@ public with sharing class DocumentTownPayload {
                 + '" needs a Filter that uses :recordId, for example OpportunityId = :recordId.');
         }
         String orderBy = dataset.OrderBy__c == null ? null : dataset.OrderBy__c.trim();
-        if (String.isNotBlank(orderBy) && (!ORDER_BY.matcher(orderBy).matches() || orderBy.toLowerCase().contains('limit'))) {
+        if (!isValidOrderBy(orderBy)) {
             throw new PayloadException('Dataset "' + dataset.MasterLabel + '" has an invalid Order By.');
         }
         Integer rowLimit = dataset.RowLimit__c == null ? DEFAULT_ROWS : dataset.RowLimit__c.intValue();
         rowLimit = Math.max(1, Math.min(MAX_ROWS, rowLimit));
 
+        // Ask for one extra row so a cut-off list fails loudly instead of printing an incomplete document.
+        List<SObject> records = query(objectName, fields, filter, orderBy, rowLimit + 1, recordId);
+        if (records.size() > rowLimit) {
+            throw new PayloadException('Dataset "' + dataset.MasterLabel + '" has more than ' + rowLimit
+                + ' rows for this record. Raise its Row Limit (' + MAX_ROWS + ' at most) or narrow its Filter.');
+        }
         List<Map<String, Object>> result = new List<Map<String, Object>>();
-        for (SObject record : query(objectName, fields, filter, orderBy, rowLimit, recordId)) {
+        for (SObject record : records) {
             Map<String, Object> row = new Map<String, Object>();
             for (DocumentTownConfig.FieldSpec field : fields) row.put(field.name, read(record, field.path));
             result.add(row);
@@ -100,6 +115,20 @@ public with sharing class DocumentTownPayload {
         } catch (QueryException error) {
             throw new PayloadException('Could not read ' + objectName + ' fields. Check the field names and your access: '
                 + error.getMessage());
+        }
+    }
+
+    /** Order By may list fields, paths, ASC/DESC and NULLS FIRST/LAST, but never its own LIMIT. */
+    public static Boolean isValidOrderBy(String orderBy) {
+        if (String.isBlank(orderBy)) return true;
+        return ORDER_BY.matcher(orderBy).matches() && !LIMIT_KEYWORD.matcher(orderBy).find();
+    }
+
+    private static void checkPayloadSize() {
+        Integer budget = payloadHeapBudget != null ? payloadHeapBudget : Limits.getLimitHeapSize() / 6;
+        if (Limits.getHeapSize() > budget) {
+            throw new PayloadException('This record has too much data for one Salesforce request. '
+                + 'Lower a dataset Row Limit or remove long text fields.');
         }
     }
 

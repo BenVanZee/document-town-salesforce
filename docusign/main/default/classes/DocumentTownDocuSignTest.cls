@@ -77,6 +77,16 @@ private class DocumentTownDocuSignTest {
             System.assert(false, 'Expected an error');
         } catch (DocumentTownDocuSign.DocuSignException expected) {}
 
+        DocumentTownDocuSign__mdt replacement = settings(false);
+        replacement.MasterLabel = 'Quote DocuSign v2';
+        DocumentTownDocuSign.testSettings = new List<DocumentTownDocuSign__mdt>{ settings(false), replacement };
+        try {
+            new DocumentTownDocuSign().afterGenerate(recordId, template(), files);
+            System.assert(false, 'Expected an error for two active drafts');
+        } catch (DocumentTownDocuSign.DocuSignException error) {
+            System.assert(error.getMessage().contains('More than one'), error.getMessage());
+        }
+
         DocumentTownDocuSign__mdt noFilter = settings(false);
         noFilter.SignerFilter__c = 'IsPrimary = true';
         DocumentTownDocuSign.testSettings = new List<DocumentTownDocuSign__mdt>{ noFilter };

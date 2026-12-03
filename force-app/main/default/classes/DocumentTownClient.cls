@@ -17,9 +17,11 @@ public with sharing class DocumentTownClient {
     }
 
     public static final String NAMED_CREDENTIAL = 'callout:DocumentTown';
-    // Salesforce keeps synchronous heap under 6 MB. A set response carries base64
-    // plus decoded bytes, so stay well below that.
+    // Salesforce keeps synchronous heap under 6 MB. A single file is held once, so it can
+    // use about half. A set response is held as the raw body, the parsed base64 and the
+    // decoded bytes at the same moment, so it gets a much smaller share.
     @TestVisible private static Integer maxResponseBytes = 3000000;
+    @TestVisible private static Integer maxSetResponseBytes = 1200000;
     private static final Pattern FILE_NAME = Pattern.compile('filename="([^"]+)"');
 
     public static List<GeneratedFile> render(DocumentTownTemplate__mdt template, Map<String, Object> data) {
@@ -31,7 +33,11 @@ public with sharing class DocumentTownClient {
             'data' => data,
             'strict' => template.Strict__c != false,
             'smart_blanks' => template.SmartBlanks__c != false
-        });
+        }, maxResponseBytes);
+        if (!isDocument(response.getHeader('Content-Type'))) {
+            throw new RenderException('Document Town answered with a web page instead of a ' + format
+                + ' file. Check the DocumentTown named credential URL.');
+        }
         return new List<GeneratedFile>{
             new GeneratedFile(fileName(response.getHeader('Content-Disposition'), template.MasterLabel, format), response.getBodyAsBlob())
         };
@@ -48,15 +54,19 @@ public with sharing class DocumentTownClient {
             'strict' => template.Strict__c != false,
             'smart_blanks' => template.SmartBlanks__c != false,
             'merge' => template.CombineSet__c == true
-        });
+        }, maxSetResponseBytes);
         List<GeneratedFile> files = new List<GeneratedFile>();
         try {
-            Map<String, Object> result = (Map<String, Object>) JSON.deserializeUntyped(response.getBody());
+            String body = response.getBody();
+            response = null;
+            Map<String, Object> result = (Map<String, Object>) JSON.deserializeUntyped(body);
+            body = null;
             for (Object item : (List<Object>) result.get('files')) {
                 Map<String, Object> file = (Map<String, Object>) item;
+                // Take the base64 out of the parsed map so it can be freed as soon as this file is decoded.
+                String encoded = (String) file.remove('content_base64');
                 if (template.CombineSet__c == true && file.get('document_type') != 'merged') continue;
-                files.add(new GeneratedFile((String) file.get('filename'),
-                    EncodingUtil.base64Decode((String) file.get('content_base64'))));
+                files.add(new GeneratedFile((String) file.get('filename'), EncodingUtil.base64Decode(encoded)));
             }
         } catch (Exception error) {
             throw new RenderException('Document Town returned a response Salesforce could not read.');
@@ -65,7 +75,7 @@ public with sharing class DocumentTownClient {
         return files;
     }
 
-    private static HttpResponse send(String path, Map<String, Object> body) {
+    private static HttpResponse send(String path, Map<String, Object> body, Integer maxBytes) {
         HttpRequest request = new HttpRequest();
         request.setEndpoint(NAMED_CREDENTIAL + path);
         request.setMethod('POST');
@@ -81,7 +91,7 @@ public with sharing class DocumentTownClient {
         }
         Integer status = response.getStatusCode();
         if (status == 200) {
-            if (response.getBodyAsBlob().size() > maxResponseBytes) {
+            if (response.getBodyAsBlob().size() > maxBytes) {
                 throw new RenderException('The generated files are too large for one Salesforce request. Split the set or shrink large images.');
             }
             return response;
@@ -112,6 +122,14 @@ public with sharing class DocumentTownClient {
         } catch (Exception ignored) {
             return null;
         }
+    }
+
+    /** A proxy or sign-in page can come back as HTTP 200. Never save one as a document. */
+    @TestVisible
+    private static Boolean isDocument(String contentType) {
+        if (String.isBlank(contentType)) return true;
+        String type = contentType.toLowerCase();
+        return !type.startsWith('text/') && !type.contains('json');
     }
 
     @TestVisible

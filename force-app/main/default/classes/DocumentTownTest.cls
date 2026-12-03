@@ -57,6 +57,7 @@ public class DocumentTownTest {
         public String body;
         public Blob bytes;
         public String disposition;
+        public String contentType;
         public HttpRequest lastRequest;
         public HttpResponse respond(HttpRequest request) {
             lastRequest = request;
@@ -64,6 +65,7 @@ public class DocumentTownTest {
             response.setStatusCode(status);
             if (bytes != null) response.setBodyAsBlob(bytes); else response.setBody(body == null ? '' : body);
             if (disposition != null) response.setHeader('Content-Disposition', disposition);
+            if (contentType != null) response.setHeader('Content-Type', contentType);
             return response;
         }
     }
@@ -220,9 +222,18 @@ public class DocumentTownTest {
         mock.status = 401;
         System.assert(renderError(quote, data).contains('API key'));
         mock.status = 200;
+        mock.body = '<html>Sign in</html>';
+        mock.contentType = 'text/html; charset=utf-8';
+        System.assert(renderError(quote, data).contains('web page'), 'An HTTP 200 sign-in page is never saved as a PDF');
+        mock.contentType = null;
         mock.bytes = Blob.valueOf('0123456789ABCDEF');
         DocumentTownClient.maxResponseBytes = 10;
         System.assert(renderError(quote, data).contains('too large'));
+        // Sets have their own, smaller cap because they hold several copies while decoding.
+        DocumentTownTemplate__mdt packet = template(new Map<String, Object>{ 'TemplateKey__c' => null, 'SetKey__c' => 'examples/packet' });
+        DocumentTownClient.maxResponseBytes = 100;
+        DocumentTownClient.maxSetResponseBytes = 10;
+        System.assert(renderError(packet, data).contains('too large'));
         Test.stopTest();
     }
 
@@ -341,9 +352,70 @@ public class DocumentTownTest {
             System.assert(false, 'Expected an error for an unknown object');
         } catch (DocumentTownPayload.PayloadException expected) {}
 
+        System.assert(DocumentTownPayload.isValidOrderBy('Credit_Limit__c DESC, Name'), 'limit inside a field name is fine');
+        System.assert(DocumentTownPayload.isValidOrderBy('Unlimited_Quantity__c'));
+        System.assert(DocumentTownPayload.isValidOrderBy(null));
+        System.assert(!DocumentTownPayload.isValidOrderBy('Name limit 5'));
+        System.assert(!DocumentTownPayload.isValidOrderBy('Name; DELETE'));
+        System.assert(DocumentTownClient.isDocument('application/pdf'));
+        System.assert(DocumentTownClient.isDocument(null));
+        System.assert(!DocumentTownClient.isDocument('application/json'));
+
         System.assertEquals('Deal 42 - Quote', DocumentTownFiles.title('{NAME} {ID} - Quote', new Map<String, Object>{ 'NAME' => 'Deal', 'ID' => 42 }));
         System.assertEquals(null, DocumentTownFiles.title('{MISSING}', new Map<String, Object>()));
         System.assertEquals('Fallback.docx', DocumentTownClient.fileName(null, 'Fallback', 'docx'));
+    }
+
+    @IsTest
+    static void datasetOverRowLimitFailsInsteadOfTruncating() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Opportunity opportunity = records();
+            Contact second = new Contact(AccountId = opportunity.AccountId, FirstName = 'Sam', LastName = 'Second', Email = 'sam@example.com');
+            insert second;
+            insert new OpportunityContactRole(OpportunityId = opportunity.Id, ContactId = second.Id);
+            DocumentTownDataset__mdt dataset = contactsDataset();
+            dataset.RowLimit__c = 2;
+            System.assertEquals(2, DocumentTownPayload.rows(dataset, opportunity.Id).size(), 'Exactly at the limit is fine');
+            dataset.RowLimit__c = 1;
+            try {
+                DocumentTownPayload.rows(dataset, opportunity.Id);
+                System.assert(false, 'Expected an error instead of a cut-off list');
+            } catch (DocumentTownPayload.PayloadException error) {
+                System.assert(error.getMessage().contains('more than 1 rows'), error.getMessage());
+            }
+        }
+    }
+
+    @IsTest
+    static void datasetOnlyTemplateStillChecksTheRecord() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Opportunity opportunity = records();
+            configure(new List<DocumentTownTemplate__mdt>());
+            DocumentTownTemplate__mdt datasetOnly = template(new Map<String, Object>{ 'FieldList__c' => null });
+            System.assert(DocumentTownPayload.build(opportunity.Id, datasetOnly).containsKey('Contacts'));
+            delete opportunity;
+            try {
+                DocumentTownPayload.build(opportunity.Id, datasetOnly);
+                System.assert(false, 'Expected an error for a record the user cannot read');
+            } catch (DocumentTownPayload.PayloadException error) {
+                System.assert(error.getMessage().contains('not accessible'), error.getMessage());
+            }
+        }
+    }
+
+    @IsTest
+    static void oversizedPayloadFailsBeforeTheCallout() {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Opportunity opportunity = records();
+            configure(new List<DocumentTownTemplate__mdt>());
+            DocumentTownPayload.payloadHeapBudget = 1;
+            try {
+                DocumentTownPayload.build(opportunity.Id, template(new Map<String, Object>()));
+                System.assert(false, 'Expected a size error');
+            } catch (DocumentTownPayload.PayloadException error) {
+                System.assert(error.getMessage().contains('too much data'), error.getMessage());
+            }
+        }
     }
 
     @IsTest
