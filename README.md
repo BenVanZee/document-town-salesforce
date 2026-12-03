@@ -60,7 +60,7 @@ There are two parts:
 |---|---|---|
 | `force-app` | The package: Apex, the Lightning action, custom metadata types, the Document Town User permission set | Unlocked package or CLI deploy |
 | `org-config` | Connection settings for your org: the DocumentTown named credential, its external credential, and the Document Town Callout permission set | CLI deploy, or create in Setup |
-| `docusign` | Optional DocuSign draft handler | CLI deploy, only in orgs with the DocuSign eSignature for Salesforce package (`dsfs`) |
+| `docusign` | Optional DocuSign draft handler | CLI deploy, only in orgs with DocuSign Apps Launcher (`dfsle`) |
 
 The connection settings are kept out of the package on purpose. Each org has its own renderer URL, and a package upgrade would otherwise reset it.
 
@@ -224,11 +224,16 @@ Filters you can use in new templates include `currency`, `number`, `percent`, `d
 
 ## Optional: DocuSign drafts
 
-For orgs with the older **DocuSign eSignature for Salesforce** managed package (namespace `dsfs`). It does not work with **DocuSign Apps Launcher** (namespace `dfsle`), which uses different objects. After the files are saved, Document Town stages an **unsent** envelope with those files and the signers you choose, then opens the DocuSign editor. A person places fields and presses Send in DocuSign. This code never sends.
+For orgs with **DocuSign Apps Launcher** (namespace `dfsle`), DocuSign's current Salesforce package. The older DocuSign eSignature for Salesforce package (`dsfs`, version 7) is not supported.
+
+After the files are saved, Document Town asks Apps Launcher to create an **unsent** draft envelope with those files and the signers you choose. The user then opens the draft in DocuSign, places the signing fields and sends it from there. This code never sends: it only ever asks DocuSign to save a draft.
+
+Creating the draft calls DocuSign, and Salesforce does not allow that in the same step that saved the files, so it runs as a queued job. After **Generate**, the user presses **Continue** and sees a page that waits for the draft, then offers **Open the DocuSign draft**.
 
 1. Deploy the folder: `sf project deploy start --source-dir docusign --target-org my-sandbox`
-2. On the template, set **After Generate Apex Class** to `DocumentTownDocuSign`.
-3. Setup, Custom Metadata Types, **Document Town DocuSign Draft**, New:
+2. Assign the **Document Town DocuSign** permission set, plus an Apps Launcher sender permission set. Each user also needs a DocuSign account linked in Apps Launcher.
+3. On the template, set **After Generate Apex Class** to `DocumentTownDocuSign`.
+4. Setup, Custom Metadata Types, **Document Town DocuSign Setting**, New:
    - Template: your template
    - Signer Object: `OpportunityContactRole`
    - Signer Name Field: `Contact.Name`
@@ -236,9 +241,12 @@ For orgs with the older **DocuSign eSignature for Salesforce** managed package (
    - Signer Filter: `OpportunityId = :recordId`
    - Signer Order By: `IsPrimary DESC` (row 1 becomes Signer 1)
    - Sign In Order, Maximum Signers, Copy The Person Who Generated, Email Subject, Email Message
-4. Users need DocuSign's own permission set for the `dsfs` objects.
 
-The tests in this folder need the `dsfs` package, so CI does not run them. This add-on is the least tested part of the project: before relying on it, confirm in a sandbox that the staged draft opens in DocuSign's editor (`/apex/dsfs__DocuSign_EditEnvelope`) with the files and signers you expect.
+Signers get no fields from Document Town; the sender places them in DocuSign. If a record has more signers than Maximum Signers, it stops with a message instead of leaving someone out. If DocuSign fails or times out, the draft is marked failed and is not retried, because DocuSign may still have saved it. Check the DocuSign Drafts folder before generating again.
+
+Each request is tracked on a **Document Town DocuSign Draft** record that only its creator can see.
+
+The tests in this folder need Apps Launcher, so CI does not run them, and they never call DocuSign. This add-on is the least tested part of the project. Before relying on it, generate a draft in a sandbox with Apps Launcher and check that it appears with the right files and signers, and that **Open the DocuSign draft** opens DocuSign's sender view.
 
 To write your own follow-up step (create a task, update a status field), implement the `DocumentTownAfterGenerate` interface and put the class name in **After Generate Apex Class**. It runs after the files are saved and can return a Salesforce link to open next.
 
@@ -298,8 +306,12 @@ org-config/main/default/
   externalCredentials/DocumentTownEC
   permissionsets/     DocumentTownCallout
 docusign/main/default/
-  classes/            DocumentTownDocuSign and its test
-  objects/            DocumentTownDocuSign__mdt
+  classes/            DocumentTownDocuSign (handler and queued job),
+                      DocumentTownDocuSignOpen (page), test
+  objects/            DocumentTownDocuSign__mdt (settings),
+                      DocumentTownDocuSignDraft__c (one row per draft request)
+  pages/              DocumentTownDocuSignOpen
+  permissionsets/     DocumentTownDocuSign
 ```
 
 ## License
