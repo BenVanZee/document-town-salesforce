@@ -60,7 +60,7 @@ There are two parts:
 |---|---|---|
 | `force-app` | The package: Apex, the Lightning action, custom metadata types, the Document Town User permission set | Unlocked package or CLI deploy |
 | `org-config` | Connection settings for your org: the DocumentTown named credential, its external credential, and the Document Town Callout permission set | CLI deploy, or create in Setup |
-| `docusign` | Optional DocuSign draft handler | CLI deploy, only in orgs with DocuSign Apps Launcher |
+| `docusign` | Optional DocuSign draft handler | CLI deploy, only in orgs with DocuSign eSignature for Salesforce (`dsfs`) |
 
 The connection settings are kept out of the package on purpose. Each org has its own renderer URL, and a package upgrade would otherwise reset it.
 
@@ -224,7 +224,9 @@ Filters you can use in new templates include `currency`, `number`, `percent`, `d
 
 ## Optional: DocuSign drafts
 
-For orgs with the **DocuSign Apps Launcher** managed package (`dsfs`). After the files are saved, Document Town stages an **unsent** envelope with those files and the signers you choose, then opens the DocuSign editor. A person places fields and presses Send in DocuSign. This code never sends.
+For orgs with the **DocuSign eSignature for Salesforce** managed package (namespace `dsfs`, checked against version 7.2). It does not work with the newer DocuSign Apps Launcher package (namespace `dfsle`), which uses different objects. Setup, Installed Packages shows which one an org has.
+
+After the files are saved, Document Town stages an **unsent** envelope with those files and the signers you choose, then opens the DocuSign editor. A person places fields and presses Send in DocuSign. This code never sends.
 
 1. Deploy the folder: `sf project deploy start --source-dir docusign --target-org my-sandbox`
 2. On the template, set **After Generate Apex Class** to `DocumentTownDocuSign`.
