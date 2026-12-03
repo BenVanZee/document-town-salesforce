@@ -1,0 +1,17 @@
+<apex:page controller="DocumentTownDocuSignOpen" action="{!open}" lightningStylesheets="true" showHeader="true" sidebar="false" title="DocuSign draft">
+    <apex:pageMessages />
+    <apex:pageBlock title="DocuSign draft">
+        <apex:outputPanel rendered="{!isCreating}" layout="block">
+            <p>Preparing the DocuSign draft. This page checks again every few seconds.</p>
+            <script>setTimeout(function () { window.location.reload(); }, 4000);</script>
+        </apex:outputPanel>
+        <apex:outputPanel rendered="{!isReady}" layout="block">
+            <p>The unsent draft is ready. Place the signing fields in DocuSign, then send it from there.</p>
+            <!-- DocuSign's sender view cannot load inside Lightning's Visualforce frame, so open it in the full window. -->
+            <a href="{!senderViewUrl}" target="_top" class="slds-button slds-button_brand">Open the DocuSign draft</a>
+        </apex:outputPanel>
+        <apex:outputPanel rendered="{!hasRecord}" layout="block" style="margin-top: 1rem;">
+            <a href="/{!recordId}" target="_top">Back to the record</a>
+        </apex:outputPanel>
+    </apex:pageBlock>
+</apex:page>
