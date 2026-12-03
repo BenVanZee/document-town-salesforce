@@ -46,6 +46,7 @@ public with sharing class DocumentTownPayload {
             checkReserved(field.name);
             master.put(field.name, read(records[0], field.path));
         }
+        checkPayloadSize();
 
         Map<String, Object> data = new Map<String, Object>(master);
         data.put('Master', master);

@@ -89,6 +89,16 @@ private class DocumentTownDocuSignTest {
             System.assert(error.getMessage().contains('More than one'), error.getMessage());
         }
 
+        DocumentTownDocuSign__mdt tooFew = settings(false);
+        tooFew.MaxSigners__c = 1;
+        DocumentTownDocuSign.testSettings = new List<DocumentTownDocuSign__mdt>{ tooFew };
+        try {
+            new DocumentTownDocuSign().afterGenerate(recordId, template(), files);
+            System.assert(false, 'Expected an error instead of dropping the second signer');
+        } catch (DocumentTownDocuSign.DocuSignException error) {
+            System.assert(error.getMessage().contains('More than 1 signers'), error.getMessage());
+        }
+
         DocumentTownDocuSign__mdt noFilter = settings(false);
         noFilter.SignerFilter__c = 'IsPrimary = true';
         DocumentTownDocuSign.testSettings = new List<DocumentTownDocuSign__mdt>{ noFilter };

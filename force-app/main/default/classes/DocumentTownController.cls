@@ -2,6 +2,8 @@
 /** Lightning entry point for the Generate Documents action. */
 public with sharing class DocumentTownController {
     public static final String PERMISSION = 'DocumentTownGenerate';
+    // Browsers drop tabs and line breaks from links, so '/<tab>/evil.example' would become '//evil.example'.
+    private static final Pattern UNSAFE_LINK_CHARACTER = Pattern.compile('[\\x00-\\x20\\x7F\\\\]');
 
     public class TemplateOption {
         @AuraEnabled public String name;
@@ -84,11 +86,16 @@ public with sharing class DocumentTownController {
         }
         String nextUrl = ((DocumentTownAfterGenerate) handler).afterGenerate(recordId, template, files);
         if (String.isBlank(nextUrl)) return null;
-        // Only same-org relative links. Never send users to another site.
-        if (!nextUrl.startsWith('/') || nextUrl.startsWith('//') || nextUrl.contains('\\')) {
+        if (!isSafeLink(nextUrl)) {
             throw new DocumentTownConfig.ConfigException('The After Generate Apex Class returned a link outside Salesforce.');
         }
         return nextUrl;
+    }
+
+    /** Only same-org relative links. Never send users to another site. */
+    @TestVisible
+    private static Boolean isSafeLink(String link) {
+        return link.startsWith('/') && !link.startsWith('//') && !UNSAFE_LINK_CHARACTER.matcher(link).find();
     }
 
     private static void authorize() {

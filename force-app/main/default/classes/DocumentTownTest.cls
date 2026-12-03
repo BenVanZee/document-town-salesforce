@@ -357,6 +357,16 @@ public class DocumentTownTest {
         System.assert(DocumentTownPayload.isValidOrderBy(null));
         System.assert(!DocumentTownPayload.isValidOrderBy('Name limit 5'));
         System.assert(!DocumentTownPayload.isValidOrderBy('Name; DELETE'));
+        System.assertEquals('docx', DocumentTownFiles.extension('Agreement', 'docx'), 'No extension falls back to the template format');
+        System.assertEquals('pdf', DocumentTownFiles.extension('Agreement', null));
+        System.assertEquals('pdf', DocumentTownFiles.extension('Quote.pdf', 'pdf'));
+        System.assertEquals('xlsx', DocumentTownFiles.extension('Report v1.2 final', 'xlsx'), 'A dot inside a name is not an extension');
+        System.assert(DocumentTownController.isSafeLink('/lightning/r/Opportunity/006/view'));
+        System.assert(!DocumentTownController.isSafeLink('//evil.example'));
+        System.assert(!DocumentTownController.isSafeLink('/\t/evil.example'), 'Browsers strip the tab and read //evil.example');
+        System.assert(!DocumentTownController.isSafeLink('/\n/evil.example'));
+        System.assert(!DocumentTownController.isSafeLink('/\\evil.example'));
+        System.assert(!DocumentTownController.isSafeLink('https://evil.example'));
         System.assert(DocumentTownClient.isDocument('application/pdf'));
         System.assert(DocumentTownClient.isDocument(null));
         System.assert(!DocumentTownClient.isDocument('application/json'));
@@ -412,6 +422,14 @@ public class DocumentTownTest {
             try {
                 DocumentTownPayload.build(opportunity.Id, template(new Map<String, Object>()));
                 System.assert(false, 'Expected a size error');
+            } catch (DocumentTownPayload.PayloadException error) {
+                System.assert(error.getMessage().contains('too much data'), error.getMessage());
+            }
+            // Templates with only record fields are checked too.
+            DocumentTownConfig.testDatasets = new Map<String, List<DocumentTownDataset__mdt>>();
+            try {
+                DocumentTownPayload.build(opportunity.Id, template(new Map<String, Object>()));
+                System.assert(false, 'Expected a size error without datasets');
             } catch (DocumentTownPayload.PayloadException error) {
                 System.assert(error.getMessage().contains('too much data'), error.getMessage());
             }

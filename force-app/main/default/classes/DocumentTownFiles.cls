@@ -2,6 +2,7 @@
 /** Saves generated files as Salesforce Files linked to the record, as the running user. */
 public with sharing class DocumentTownFiles {
     private static final Pattern TOKEN = Pattern.compile('\\{([A-Za-z_][A-Za-z0-9_]*)\\}');
+    private static final Pattern EXTENSION = Pattern.compile('^[A-Za-z0-9]{1,10}$');
 
     public static List<ContentVersion> save(Id recordId, DocumentTownTemplate__mdt template,
             Map<String, Object> data, List<DocumentTownClient.GeneratedFile> files) {
@@ -9,8 +10,8 @@ public with sharing class DocumentTownFiles {
         List<ContentVersion> versions = new List<ContentVersion>();
         for (DocumentTownClient.GeneratedFile file : files) {
             String name = String.isBlank(file.fileName) ? template.MasterLabel : file.fileName;
-            String extension = name.contains('.') ? name.substringAfterLast('.') : 'pdf';
-            String base = name.contains('.') ? name.substringBeforeLast('.') : name;
+            String extension = extension(name, template.OutputFormat__c);
+            String base = name.endsWith('.' + extension) ? name.left(name.length() - extension.length() - 1) : name;
             if (String.isNotBlank(customTitle)) base = files.size() > 1 ? customTitle + ' - ' + base : customTitle;
             base = clean(base).left(240);
             versions.add(new ContentVersion(
@@ -45,6 +46,15 @@ public with sharing class DocumentTownFiles {
         result += pattern.substring(last);
         result = result.normalizeSpace();
         return String.isBlank(result) ? null : result;
+    }
+
+    /** The file's own extension when it looks like one, otherwise the template's output format. */
+    @TestVisible
+    private static String extension(String fileName, String format) {
+        String fallback = String.isBlank(format) ? 'pdf' : format;
+        if (!fileName.contains('.')) return fallback;
+        String found = fileName.substringAfterLast('.');
+        return EXTENSION.matcher(found).matches() ? found : fallback;
     }
 
     private static String clean(String value) {

@@ -133,9 +133,15 @@ public with sharing class DocumentTownDocuSign implements DocumentTownAfterGener
         Integer maxSigners = settings.MaxSigners__c == null ? 4 : Math.max(1, Math.min(20, settings.MaxSigners__c.intValue()));
         String soql = 'SELECT ' + nameField + (nameField.equalsIgnoreCase(emailField) ? '' : ', ' + emailField)
             + ' FROM ' + objectName + ' WHERE ' + filter
-            + (String.isBlank(orderBy) ? '' : ' ORDER BY ' + orderBy) + ' LIMIT ' + maxSigners;
+            + (String.isBlank(orderBy) ? '' : ' ORDER BY ' + orderBy) + ' LIMIT ' + (maxSigners + 1);
+        // Ask for one extra row so a missing signer fails loudly instead of leaving them off the envelope.
+        List<SObject> rows = Database.queryWithBinds(soql, new Map<String, Object>{ 'recordId' => recordId }, AccessLevel.USER_MODE);
+        if (rows.size() > maxSigners) {
+            throw new DocuSignException('More than ' + maxSigners + ' signers were found for this record. '
+                + 'Raise Maximum Signers (20 at most) or narrow the Signer Filter.');
+        }
         List<Map<String, String>> result = new List<Map<String, String>>();
-        for (SObject row : Database.queryWithBinds(soql, new Map<String, Object>{ 'recordId' => recordId }, AccessLevel.USER_MODE)) {
+        for (SObject row : rows) {
             String name = (String) DocumentTownPayload.read(row, nameField);
             String email = (String) DocumentTownPayload.read(row, emailField);
             if (String.isBlank(email)) throw new DocuSignException('Signer ' + (result.size() + 1) + ' (' + name + ') has no email address.');
