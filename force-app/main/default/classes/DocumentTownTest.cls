@@ -39,8 +39,20 @@ public class DocumentTownTest {
         }
     }
 
+    // Orgs often require Account Industry through validation rules or automation that runs when
+    // an Opportunity is created. Use the org's own first active value so these tests run anywhere.
+    private static void setIndustry(Account account) {
+        for (Schema.PicklistEntry entry : Schema.SObjectType.Account.fields.Industry.getPicklistValues()) {
+            if (entry.isActive()) {
+                account.Industry = entry.getValue();
+                return;
+            }
+        }
+    }
+
     private static Opportunity records() {
         Account account = new Account(Name = 'Acme Test');
+        setIndustry(account);
         insert account;
         OpportunityStage stage = [SELECT ApiName FROM OpportunityStage WHERE IsActive = true AND IsClosed = false LIMIT 1];
         Opportunity opportunity = new Opportunity(Name = 'Acme Expansion', AccountId = account.Id,
