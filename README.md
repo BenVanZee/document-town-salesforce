@@ -60,7 +60,7 @@ There are two parts:
 |---|---|---|
 | `force-app` | The package: Apex, the Lightning action, custom metadata types, the Document Town User permission set | Unlocked package or CLI deploy |
 | `org-config` | Connection settings for your org: the DocumentTown named credential, its external credential, and the Document Town Callout permission set | CLI deploy, or create in Setup |
-| `docusign` | Optional DocuSign draft handler | CLI deploy, only in orgs with DocuSign eSignature for Salesforce (`dsfs`) |
+| `docusign` | Optional DocuSign draft handler | CLI deploy, only in orgs with the DocuSign eSignature for Salesforce package (`dsfs`) |
 
 The connection settings are kept out of the package on purpose. Each org has its own renderer URL, and a package upgrade would otherwise reset it.
 
@@ -224,9 +224,7 @@ Filters you can use in new templates include `currency`, `number`, `percent`, `d
 
 ## Optional: DocuSign drafts
 
-For orgs with the **DocuSign eSignature for Salesforce** managed package (namespace `dsfs`, checked against version 7.2). It does not work with the newer DocuSign Apps Launcher package (namespace `dfsle`), which uses different objects. Setup, Installed Packages shows which one an org has.
-
-After the files are saved, Document Town stages an **unsent** envelope with those files and the signers you choose, then opens the DocuSign editor. A person places fields and presses Send in DocuSign. This code never sends.
+For orgs with the older **DocuSign eSignature for Salesforce** managed package (namespace `dsfs`). It does not work with **DocuSign Apps Launcher** (namespace `dfsle`), which uses different objects. After the files are saved, Document Town stages an **unsent** envelope with those files and the signers you choose, then opens the DocuSign editor. A person places fields and presses Send in DocuSign. This code never sends.
 
 1. Deploy the folder: `sf project deploy start --source-dir docusign --target-org my-sandbox`
 2. On the template, set **After Generate Apex Class** to `DocumentTownDocuSign`.
@@ -240,7 +238,7 @@ After the files are saved, Document Town stages an **unsent** envelope with thos
    - Sign In Order, Maximum Signers, Copy The Person Who Generated, Email Subject, Email Message
 4. Users need DocuSign's own permission set for the `dsfs` objects.
 
-The tests in this folder need the DocuSign package, so CI does not run them. Run them in a sandbox that has it.
+The tests in this folder need the `dsfs` package, so CI does not run them. This add-on is the least tested part of the project: before relying on it, confirm in a sandbox that the staged draft opens in DocuSign's editor (`/apex/dsfs__DocuSign_EditEnvelope`) with the files and signers you expect.
 
 To write your own follow-up step (create a task, update a status field), implement the `DocumentTownAfterGenerate` interface and put the class name in **After Generate Apex Class**. It runs after the files are saved and can return a Salesforce link to open next.
 
@@ -267,6 +265,7 @@ Be clear on these before you switch:
 - The API key lives in an External Credential principal and is never in source control or Apex.
 - Error messages show only the renderer's structured validation messages, never raw responses.
 - Files are saved as the running user.
+- Saved files do not follow field-level security. Anyone who can open the record can open its files, including values from fields they cannot see. Conga behaves the same way. Leave restricted fields out of templates, or save those documents somewhere with tighter sharing.
 - Template settings are trusted admin configuration. Filters are SOQL written by admins, so restrict who can edit custom metadata.
 - An After Generate class can only send users to a relative Salesforce link.
 

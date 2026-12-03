@@ -77,8 +77,10 @@ private class DocumentTownDocuSignTest {
             System.assert(false, 'Expected an error');
         } catch (DocumentTownDocuSign.DocuSignException expected) {}
 
-        DocumentTownDocuSign__mdt replacement = settings(false);
-        replacement.MasterLabel = 'Quote DocuSign v2';
+        // Standard fields such as MasterLabel cannot be assigned on custom metadata, so set it through JSON.
+        Map<String, Object> second = (Map<String, Object>) JSON.deserializeUntyped(JSON.serialize(settings(false)));
+        second.put('MasterLabel', 'Quote DocuSign v2');
+        DocumentTownDocuSign__mdt replacement = (DocumentTownDocuSign__mdt) JSON.deserialize(JSON.serialize(second), DocumentTownDocuSign__mdt.class);
         DocumentTownDocuSign.testSettings = new List<DocumentTownDocuSign__mdt>{ settings(false), replacement };
         try {
             new DocumentTownDocuSign().afterGenerate(recordId, template(), files);
