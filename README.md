@@ -303,4 +303,4 @@ docusign/main/default/
 
 ## License
 
-TODO: a license has not been chosen yet. Until one is added, others do not have permission to reuse this code.
+Licensed under the [Apache License, Version 2.0](LICENSE). Copyright 2026 Ben Van Zee. See [NOTICE](NOTICE).
