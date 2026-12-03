@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>One button choice: which record type it runs on, which Document Town template or set it renders, and which fields it sends.</description>
+    <label>Document Town Template</label>
+    <pluralLabel>Document Town Templates</pluralLabel>
+    <visibility>Public</visibility>
+</CustomObject>

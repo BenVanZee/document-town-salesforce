@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>SmartBlanks__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>Remove empty optional paragraphs and extra spaces left by blank values.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>Remove empty optional paragraphs and extra spaces left by blank values.</inlineHelpText>
+    <label>Remove Empty Optional Lines</label>
+    <type>Checkbox</type>
+</CustomField>

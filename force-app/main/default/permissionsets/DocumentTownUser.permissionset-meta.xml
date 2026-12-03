@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>DocumentTownController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>DocumentTownGenerate</name>
+    </customPermissions>
+    <description>Lets a user run Document Town templates. Users also need the Document Town Callout permission set, and read access to the fields each template sends.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Document Town User</label>
+</PermissionSet>

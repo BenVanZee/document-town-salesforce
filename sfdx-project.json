@@ -1,0 +1,25 @@
+{
+  "packageDirectories": [
+    {
+      "path": "force-app",
+      "default": true,
+      "package": "Document Town",
+      "versionName": "Preview",
+      "versionNumber": "0.1.0.NEXT",
+      "versionDescription": "Generate documents from Salesforce records with a self-hosted Document Town renderer."
+    },
+    {
+      "path": "org-config",
+      "default": false
+    },
+    {
+      "path": "docusign",
+      "default": false
+    }
+  ],
+  "name": "document-town-salesforce",
+  "namespace": "",
+  "sfdcLoginUrl": "https://login.salesforce.com",
+  "sourceApiVersion": "64.0",
+  "packageAliases": {}
+}

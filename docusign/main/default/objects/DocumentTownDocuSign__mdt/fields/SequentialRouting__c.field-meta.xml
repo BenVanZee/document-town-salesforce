@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>SequentialRouting__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>Signer 1 signs first, then Signer 2, and so on. Unchecked sends to all signers at once.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>Signer 1 signs first, then Signer 2, and so on. Unchecked sends to all signers at once.</inlineHelpText>
+    <label>Sign In Order</label>
+    <type>Checkbox</type>
+</CustomField>

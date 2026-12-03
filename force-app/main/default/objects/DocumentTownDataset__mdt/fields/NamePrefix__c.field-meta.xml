@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>NamePrefix__c</fullName>
+    <description>Optional prefix for row field names. Blank means no prefix: Contact.Email becomes CONTACT_EMAIL.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>Optional prefix for row field names. Blank means no prefix: Contact.Email becomes CONTACT_EMAIL.</inlineHelpText>
+    <label>Field Name Prefix</label>
+    <length>80</length>
+    <required>false</required>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

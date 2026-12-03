@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>FieldList__c</fullName>
+    <description>Fields to send from the record, one per line or comma separated. Use relationship paths like Account.Name. Add AS NAME to choose the merge field name, for example Account.Name AS ACCOUNT_NAME.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>Fields to send from the record, one per line or comma separated. Use relationship paths like Account.Name. Add AS NAME to choose the merge field name, for example Account.Name AS ACCOUNT_NAME.</inlineHelpText>
+    <label>Record Fields</label>
+    <length>32768</length>
+    <type>LongTextArea</type>
+    <visibleLines>6</visibleLines>
+</CustomField>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Filter__c</fullName>
+    <description>SOQL WHERE condition. Must use :recordId for the record the button ran on, for example OpportunityId = :recordId.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>SOQL WHERE condition. Must use :recordId for the record the button ran on, for example OpportunityId = :recordId.</inlineHelpText>
+    <label>Filter</label>
+    <length>4000</length>
+    <type>LongTextArea</type>
+    <visibleLines>6</visibleLines>
+</CustomField>

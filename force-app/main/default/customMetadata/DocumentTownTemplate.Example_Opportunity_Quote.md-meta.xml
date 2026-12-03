@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Example Opportunity Quote</label>
+    <protected>false</protected>
+    <values><field>Active__c</field><value xsi:type="xsd:boolean">false</value></values>
+    <values><field>AfterGenerateHandler__c</field><value xsi:nil="true"/></values>
+    <values><field>CombineSet__c</field><value xsi:type="xsd:boolean">false</value></values>
+    <values><field>Description__c</field><value xsi:type="xsd:string">Example only. Copy this record, point it at your own template, then activate the copy.</value></values>
+    <values><field>FieldList__c</field><value xsi:type="xsd:string">Name
+Amount
+CloseDate
+Account.Name AS ACCOUNT_NAME
+Account.BillingStreet AS ACCOUNT_BILLINGSTREET
+Account.BillingCity AS ACCOUNT_BILLINGCITY
+Account.BillingState AS ACCOUNT_BILLINGSTATE
+Account.BillingPostalCode AS ACCOUNT_BILLINGPOSTALCODE
+Owner.Name AS OPPORTUNITYOWNER_FULLNAME
+Owner.Email AS OPPORTUNITYOWNER_EMAIL</value></values>
+    <values><field>FileTitle__c</field><value xsi:type="xsd:string">{OPPORTUNITY_NAME} Quote</value></values>
+    <values><field>NamePrefix__c</field><value xsi:nil="true"/></values>
+    <values><field>ObjectApiName__c</field><value xsi:type="xsd:string">Opportunity</value></values>
+    <values><field>OutputFormat__c</field><value xsi:type="xsd:string">pdf</value></values>
+    <values><field>SetKey__c</field><value xsi:nil="true"/></values>
+    <values><field>SmartBlanks__c</field><value xsi:type="xsd:boolean">true</value></values>
+    <values><field>SortOrder__c</field><value xsi:type="xsd:double">100</value></values>
+    <values><field>Strict__c</field><value xsi:type="xsd:boolean">true</value></values>
+    <values><field>TemplateKey__c</field><value xsi:type="xsd:string">examples/opportunity-quote</value></values>
+</CustomMetadata>
